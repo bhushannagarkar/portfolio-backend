@@ -45,6 +45,11 @@ app.use("/api/v1/skill", skillRouter);
 app.use("/api/v1/softwareapplication", softwareApplicationRouter);
 app.use("/api/v1/project", projectRouter);
 
+
+
+app.get("/api/testing", (req, res) => {
+ res.send("My PortFolio is working properly")
+});
 dbConnection();
 app.use(errorMiddleware);
 
