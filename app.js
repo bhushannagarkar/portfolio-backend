@@ -16,13 +16,19 @@ const app = express();
 dotenv.config({ path: "./config/config.env" });
 
 console.log( process.env.DASHBOARD_URL,"this is portfolio")
-app.use(
-  cors({
-    origin: [process.env.PORTFOLIO_URL, process.env.DASHBOARD_URL],
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    credentials: true,
-  })
-);
+// app.use(
+//   cors({
+//     origin: [process.env.PORTFOLIO_URL, process.env.DASHBOARD_URL],
+//     methods: ["GET", "POST", "PUT", "DELETE"],
+//     credentials: true,
+//   })
+// );
+
+app.use(cors({
+  origin: '*',  // This allows all origins
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true,
+}));
 
 app.use(cookieParser());
 app.use(express.json());
