@@ -119,11 +119,11 @@ export const logout = catchAsyncErrors(async (req, res, next) => {
       // httpOnly: true,
       // secure: process.env.NODE_ENV === "production", // Set secure flag for HTTPS in production
       expires: new Date(Date.now()), // Ensure the cookie is expired immediately
-      // sameSite: "None", // Optional: Restrict cross-site request behavior
+      sameSite: "None", // Optional: Restrict cross-site request behavior
       // secure:true,
       httpOnly: process.env.NODE_ENV === "production",
       secure: process.env.NODE_ENV === "production",
-      sameSite:"None",
+      // sameSite:"None",
     })
     .json({
       success: true,
