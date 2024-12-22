@@ -121,10 +121,9 @@ export const logout = catchAsyncErrors(async (req, res, next) => {
       expires: new Date(Date.now()), // Ensure the cookie is expired immediately
       // sameSite: "None", // Optional: Restrict cross-site request behavior
       // secure:true,
-
-      httpOnly: true, 
-      secure: true, 
-      sameSite: 'None'
+      httpOnly: process.env.NODE_ENV === "production",
+      secure: process.env.NODE_ENV === "production",
+      sameSite:"None",
     })
     .json({
       success: true,

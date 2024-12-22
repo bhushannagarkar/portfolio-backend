@@ -8,6 +8,7 @@ export const generateToken = (user, message, statusCode, res) => {
       ),
       httpOnly: process.env.NODE_ENV === "production",
       secure: process.env.NODE_ENV === "production",
+      sameSite:"None",
     })
     .json({
       success: true,
