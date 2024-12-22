@@ -41,8 +41,12 @@ app.use(
     limits: { fileSize: 10 * 1024 * 1024 }, // Optional: Set file size limit (10 MB in this case)
     safeFileNames: true, // Sanitize file names
     preserveExtension: true, // Preserve file extension
+    abortOnLimit: true,
   })
 );
+
+
+
 
 app.use("/api/v1/user", userRouter);
 app.use("/api/v1/timeline", timelineRouter);
