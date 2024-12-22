@@ -117,9 +117,10 @@ export const logout = catchAsyncErrors(async (req, res, next) => {
     .status(200)
     .cookie("token", "", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production", // Set secure flag for HTTPS in production
-      expires: new Date(0), // Ensure the cookie is expired immediately
-      sameSite: "strict", // Optional: Restrict cross-site request behavior
+      // secure: process.env.NODE_ENV === "production", // Set secure flag for HTTPS in production
+      expires: new Date(Date.now()), // Ensure the cookie is expired immediately
+      sameSite: "None", // Optional: Restrict cross-site request behavior
+      secure:true,
     })
     .json({
       success: true,
