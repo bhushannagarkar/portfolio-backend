@@ -79,13 +79,20 @@ userSchema.pre("save", async function (next) {
 userSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
-
+// Method to generate JWT token
 userSchema.methods.generateJsonWebToken = function () {
-  return jwt.sign({ id: this._id }, process.env.JWT_SECRET_KEY, {
-    expiresIn: process.env.JWT_EXPIRES,
-  });
-};
+  if (!process.env.JWT_SECRET_KEY || !process.env.JWT_EXPIRES) {
+    throw new Error("JWT_SECRET_KEY or JWT_EXPIRES is not defined in the environment variables");
+  }
 
+  return jwt.sign(
+    { id: this._id.toString() }, // Ensure the ID is always a string
+    process.env.JWT_SECRET_KEY, // Use a secure, strong secret key
+    {
+      expiresIn: process.env.JWT_EXPIRES, // Set token expiration from environment variables
+    }
+  );
+};
 
 //Generating Reset Password Token
 userSchema.methods.getResetPasswordToken = function () {
