@@ -5,6 +5,7 @@ import ErrorHandler from "../middlewares/error.js";
 import { generateToken } from "../utils/jwtToken.js";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
+import jwt from "jsonwebtoken";
 
 export const register = catchAsyncErrors(async (req, res, next) => {
   const existingUser = await User.findOne();
@@ -109,24 +110,37 @@ export const login = catchAsyncErrors(async (req, res, next) => {
   if (!isPasswordMatched) {
     return next(new ErrorHandler("Invalid Email Or Password", 401));
   }
-  generateToken(user, "Login Successfully!", 200, res);
+  // generateToken(user, "Login Successfully!", 200, res);
+  
+  const token = jwt.sign(
+    {
+      id: user._id,
+      
+    },
+    process.env.TOKEN_SECRET,
+    { expiresIn: process.env.TOKEN_EXPIRE }
+  );
+
+  res
+    .cookie("Authorization", "Bearer " + token, {
+      expires: new Date(Date.now() + 8 * 3600000),
+      // httpOnly: process.env.NODE_ENV === 'production',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    })
+    .json({
+      success: true,
+      token,
+      message: "Logged in successfully",
+      user,
+    });
 });
 
 export const logout = catchAsyncErrors(async (req, res, next) => {
   res
-    .status(200)
-    .cookie("token", "", {
-      // httpOnly: true,
-      // secure: process.env.NODE_ENV === "production", // Set secure flag for HTTPS in production
-      expires: new Date(Date.now()), // Ensure the cookie is expired immediately
-      httpOnly: true, // Always set to true for JWT cookies
-      secure: true,   // Always use secure in modern applications
-      sameSite: 'None',
-    })
-    .json({
-      success: true,
-      message: "Logged Out!",
-    });
+  .clearCookie("Authorization")
+  .status(200)
+  .json({ success: true, message: "Logged out successfully " });
 });
 
 export const getUser = catchAsyncErrors(async (req, res, next) => {

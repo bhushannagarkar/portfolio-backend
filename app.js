@@ -20,10 +20,8 @@ console.log( process.env.DASHBOARD_URL,"this is portfolio")
 // app.js CORS configuration
 app.use(cors({
   origin: [process.env.PORTFOLIO_URL, process.env.DASHBOARD_URL],
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  exposedHeaders: ['Set-Cookie']
 }));
 
 // app.use(cors({
