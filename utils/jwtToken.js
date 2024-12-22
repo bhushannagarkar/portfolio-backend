@@ -2,7 +2,7 @@ export const generateToken = (user, message, statusCode, res) => {
   const token = user.generateJsonWebToken();
   res
     .status(statusCode)
-    .cookie("token", token, {
+    .cookie("token", "Bearer " + token, {
       expires: new Date(Date.now() + 8 * 3600000
         // Date.now() + 8 * 24 * 60 * 60 * 1000
       ),
