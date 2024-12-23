@@ -119,12 +119,13 @@ export const login = catchAsyncErrors(async (req, res, next) => {
   
   res
     .cookie("Authorization", "Bearer " + token, {
-      expires: new Date(Date.now() + 8 * 3600000), // 8 hours
+      // expires: new Date(Date.now() + 8 * 3600000), // 8 hours
+      maxAge: 24 * 60 * 60 * 1000,
       httpOnly: true,
       secure: true,  // Always true since Render/Netlify use HTTPS
-      sameSite: 'none',  // Required for cross-origin cookies
+      sameSite: 'None',  // Required for cross-origin cookies
       path: '/',  // Ensure cookie is available on all paths
-      domain:'https://bhushan-dashbord.netlify.app',
+      domain:'bhushan-dashbord.netlify.app',
     })
     .json({
       success: true,
