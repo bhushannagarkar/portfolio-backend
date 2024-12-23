@@ -123,7 +123,8 @@ export const login = catchAsyncErrors(async (req, res, next) => {
       httpOnly: true,
       secure: true,  // Always true since Render/Netlify use HTTPS
       sameSite: 'none',  // Required for cross-origin cookies
-      path: '/'  // Ensure cookie is available on all paths
+      path: '/',  // Ensure cookie is available on all paths
+      domain:'https://bhushan-dashbord.netlify.app',
     })
     .json({
       success: true,
