@@ -111,22 +111,19 @@ export const login = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Invalid Email Or Password", 401));
   }
   // generateToken(user, "Login Successfully!", 200, res);
-  
   const token = jwt.sign(
-    {
-      id: user._id,
-      
-    },
+    { id: user._id },
     process.env.TOKEN_SECRET,
     { expiresIn: process.env.TOKEN_EXPIRE }
   );
-
+  
   res
     .cookie("Authorization", "Bearer " + token, {
-      expires: new Date(Date.now() + 8 * 3600000),
-      // httpOnly: process.env.NODE_ENV === 'production',
+      expires: new Date(Date.now() + 8 * 3600000), // 8 hours
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: true,  // Always true since Render/Netlify use HTTPS
+      sameSite: 'none',  // Required for cross-origin cookies
+      path: '/'  // Ensure cookie is available on all paths
     })
     .json({
       success: true,

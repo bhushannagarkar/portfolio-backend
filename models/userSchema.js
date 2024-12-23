@@ -87,9 +87,9 @@ userSchema.methods.generateJsonWebToken = function () {
 
   return jwt.sign(
     { id: this._id }, // Ensure the ID is always a string
-    process.env.JWT_SECRET_KEY, // Use a secure, strong secret key
+    process.env.TOKEN_SECRET, // Use a secure, strong secret key
     {
-      expiresIn: process.env.JWT_EXPIRES, // Set token expiration from environment variables
+      expiresIn: process.env.TOKEN_EXPIRE, // Set token expiration from environment variables
     }
   );
 };
