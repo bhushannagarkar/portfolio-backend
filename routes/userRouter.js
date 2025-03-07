@@ -7,8 +7,10 @@ import {
   updatePassword,
   updateProfile,
   forgotPassword,
-  resetPassword,
+
   getUserForPortfolio,
+  verifyOTPAndResetPassword,
+  resendOTP,
 } from "../controller/userController.js";
 import { isAuthenticated } from "../middlewares/auth.js";
 
@@ -21,7 +23,11 @@ router.get("/logout", isAuthenticated, logout);
 router.get("/portfolio/me", getUserForPortfolio);
 router.put("/password/update", isAuthenticated, updatePassword);
 router.put("/me/profile/update", isAuthenticated, updateProfile);
+
+
+// Replace your existing password reset routes with these
 router.post("/password/forgot", forgotPassword);
-router.put("/password/reset/:token", resetPassword);
+router.post("/password/verify-otp-reset", verifyOTPAndResetPassword);
+router.post("/password/resend-otp", resendOTP);
 
 export default router;

@@ -1,4 +1,5 @@
 import nodeMailer from "nodemailer";
+
 export const sendEmail = async (options) => {
   const transporter = nodeMailer.createTransport({
     host: process.env.SMPT_HOST,
@@ -14,7 +15,9 @@ export const sendEmail = async (options) => {
     from: process.env.SMPT_MAIL,
     to: options.email,
     subject: options.subject,
-    text: options.message,
+    text: options.message.text || options.message, // Fallback to string if only text is provided
+    html: options.message.html || undefined,       // Include HTML if provided
   };
+
   await transporter.sendMail(mailOptions);
 };

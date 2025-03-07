@@ -241,67 +241,216 @@ export const getUserForPortfolio = catchAsyncErrors(async (req, res, next) => {
   });
 });
 
-//FORGOT PASSWORD
+// FORGOT PASSWORD - Request OTP
+// FORGOT PASSWORD - Request OTP
 export const forgotPassword = catchAsyncErrors(async (req, res, next) => {
   const user = await User.findOne({ email: req.body.email });
+
   if (!user) {
     return next(new ErrorHandler("User Not Found!", 404));
   }
-  const resetToken = user.getResetPasswordToken();
+
+  // Generate OTP
+  const resetOTP = user.generateResetPasswordOTP();
 
   await user.save({ validateBeforeSave: false });
 
-  const resetPasswordUrl = `${process.env.DASHBOARD_URL}/password/reset/${resetToken}`;
+  // Updated email message with OTP (plain text and HTML)
+  const plainTextMessage = `
+Your One-Time Password (OTP) for Password Reset
 
-  const message = `Your Reset Password Token is:- \n\n ${resetPasswordUrl}  \n\n If 
-  You've not requested this email then, please ignore it.`;
+Hello,
+
+Your OTP for resetting your password is: ${resetOTP}
+
+This OTP is valid for 15 minutes. Please use it soon to secure your account.
+
+If you didn’t request this password reset, you can safely ignore this email.
+
+Best regards,
+The Personal Portfolio Dashboard Team
+  `;
+
+  const htmlMessage = `
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; color: #333; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 20px auto; padding: 20px; background-color: #f9f9f9; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .header { background-color: #4CAF50; color: white; padding: 15px; text-align: center; border-radius: 8px 8px 0 0; }
+    .otp { font-size: 28px; font-weight: bold; color: #E91E63; text-align: center; margin: 20px 0; }
+    .warning { color: #FF5722; font-style: italic; }
+    .footer { font-size: 12px; color: #777; text-align: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>Password Reset OTP</h2>
+    </div>
+    <p>Hello,</p>
+    <p>We’ve generated a one-time password (OTP) to help you reset your Personal Portfolio Dashboard account:</p>
+    <div class="otp">${resetOTP}</div>
+    <p>This OTP is valid for <strong>15 minutes</strong>. Act quickly to secure your account!</p>
+    <p class="warning">Didn’t request this? No worries—just ignore this email.</p>
+    <div class="footer">
+      <p>Best regards,<br>The Personal Portfolio Dashboard Team</p>
+    </div>
+  </div>
+</body>
+</html>
+  `;
+
+  const message = {
+    text: plainTextMessage,
+    html: htmlMessage,
+  };
 
   try {
     await sendEmail({
       email: user.email,
-      subject: `Personal Portfolio Dashboard Password Recovery`,
+      subject: `Personal Portfolio Dashboard Password Recovery OTP`,
       message,
     });
+
     res.status(201).json({
       success: true,
-      message: `Email sent to ${user.email} successfully`,
+      message: `OTP sent to ${user.email} successfully`,
     });
   } catch (error) {
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpire = undefined;
+    user.resetPasswordOTP = undefined;
+    user.resetPasswordOTPExpire = undefined;
+
     await user.save({ validateBeforeSave: false });
+
     return next(new ErrorHandler(error.message, 500));
   }
 });
 
-//RESET PASSWORD
-export const resetPassword = catchAsyncErrors(async (req, res, next) => {
-  const { token } = req.params;
-  const resetPasswordToken = crypto
+// VERIFY OTP AND RESET PASSWORD
+export const verifyOTPAndResetPassword = catchAsyncErrors(async (req, res, next) => {
+  // Get OTP from request
+  const { otp, newPassword, confirmPassword } = req.body;
+  
+  if (!otp || !newPassword || !confirmPassword) {
+    return next(new ErrorHandler("Please provide OTP, new password and confirm password", 400));
+  }
+  
+  // Hash the provided OTP to match with stored hash
+  const hashedOTP = crypto
     .createHash("sha256")
-    .update(token)
+    .update(otp)
     .digest("hex");
+  
+  // Find user with this OTP and valid expiry
   const user = await User.findOne({
-    resetPasswordToken,
-    resetPasswordExpire: { $gt: Date.now() },
+    resetPasswordOTP: hashedOTP,
+    resetPasswordOTPExpire: { $gt: Date.now() },
   });
+  
   if (!user) {
-    return next(
-      new ErrorHandler(
-        "Reset password token is invalid or has been expired.",
-        400
-      )
-    );
+    return next(new ErrorHandler("Invalid OTP or OTP has expired", 400));
   }
-
-  if (req.body.password !== req.body.confirmPassword) {
-    return next(new ErrorHandler("Password & Confirm Password do not match"));
+  
+  // Check if passwords match
+  if (newPassword !== confirmPassword) {
+    return next(new ErrorHandler("Password & Confirm Password do not match", 400));
   }
-  user.password = await req.body.password;
-  user.resetPasswordToken = undefined;
-  user.resetPasswordExpire = undefined;
-
+  
+  // Update password
+  user.password = newPassword;
+  
+  // Clear OTP fields
+  user.resetPasswordOTP = undefined;
+  user.resetPasswordOTPExpire = undefined;
+  
   await user.save();
+  
+  // Log the user in (optional)
+  generateToken(user, "Password reset successful", 200, res);
+});
 
-  generateToken(user, "Reset Password Successfully!", 200, res);
+// RESEND OTP (Optional additional endpoint)
+export const resendOTP = catchAsyncErrors(async (req, res, next) => {
+  const user = await User.findOne({ email: req.body.email });
+  
+  if (!user) {
+    return next(new ErrorHandler("User Not Found!", 404));
+  }
+  
+  // Generate new OTP
+  const resetOTP = user.generateResetPasswordOTP();
+  
+  await user.save({ validateBeforeSave: false });
+   // Updated email message with OTP (plain text and HTML)
+  const plainTextMessage = `
+Your One-Time Password (OTP) for Password Reset
+
+Hello,
+
+Your OTP for resetting your password is: ${resetOTP}
+
+This OTP is valid for 15 minutes. Please use it soon to secure your account.
+
+If you didn’t request this password reset, you can safely ignore this email.
+
+Best regards,
+The Personal Portfolio Dashboard Team
+  `;
+
+  const htmlMessage = `
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; color: #333; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 20px auto; padding: 20px; background-color: #f9f9f9; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .header { background-color: #4CAF50; color: white; padding: 15px; text-align: center; border-radius: 8px 8px 0 0; }
+    .otp { font-size: 28px; font-weight: bold; color: #E91E63; text-align: center; margin: 20px 0; }
+    .warning { color: #FF5722; font-style: italic; }
+    .footer { font-size: 12px; color: #777; text-align: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>Password Reset OTP</h2>
+    </div>
+    <p>Hello,</p>
+    <p>We’ve generated a one-time password (OTP) to help you reset your Personal Portfolio Dashboard account:</p>
+    <div class="otp">${resetOTP}</div>
+    <p>This OTP is valid for <strong>15 minutes</strong>. Act quickly to secure your account!</p>
+    <p class="warning">Didn’t request this? No worries—just ignore this email.</p>
+    <div class="footer">
+      <p>Best regards,<br>The Personal Portfolio Dashboard Team</p>
+    </div>
+  </div>
+</body>
+</html>
+  `;
+
+  const message = {
+    text: plainTextMessage,
+    html: htmlMessage,
+  };
+
+  try {
+    await sendEmail({
+      email: user.email,
+      subject: `Personal Portfolio Dashboard Password Recovery OTP`,
+      message,
+    });
+    res.status(201).json({
+      success: true,
+      message: `New OTP sent to ${user.email} successfully`,
+    });
+  } catch (error) {
+    user.resetPasswordOTP = undefined;
+    user.resetPasswordOTPExpire = undefined;
+    
+    await user.save({ validateBeforeSave: false });
+    
+    return next(new ErrorHandler(error.message, 500));
+  }
 });

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import crypto from "crypto"
+import crypto from "crypto";
 
 const userSchema = new mongoose.Schema({
   fullName: {
@@ -65,8 +65,8 @@ const userSchema = new mongoose.Schema({
   facebookURL: {
     type: String,
   },
-  resetPasswordToken: String,
-  resetPasswordExpire: Date,
+  resetPasswordOTP: String,
+  resetPasswordOTPExpire: Date,
 });
 
 userSchema.pre("save", async function (next) {
@@ -79,36 +79,37 @@ userSchema.pre("save", async function (next) {
 userSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
+
 // Method to generate JWT token
 userSchema.methods.generateJsonWebToken = function () {
-  if (!process.env.JWT_SECRET_KEY || !process.env.JWT_EXPIRES) {
-    throw new Error("JWT_SECRET_KEY or JWT_EXPIRES is not defined in the environment variables");
+  if (!process.env.TOKEN_SECRET || !process.env.TOKEN_EXPIRE) {
+    throw new Error("TOKEN_SECRET or TOKEN_EXPIRE is not defined in the environment variables");
   }
 
   return jwt.sign(
-    { id: this._id }, // Ensure the ID is always a string
-    process.env.TOKEN_SECRET, // Use a secure, strong secret key
+    { id: this._id },
+    process.env.TOKEN_SECRET,
     {
-      expiresIn: process.env.TOKEN_EXPIRE, // Set token expiration from environment variables
+      expiresIn: process.env.TOKEN_EXPIRE,
     }
   );
 };
 
-//Generating Reset Password Token
-userSchema.methods.getResetPasswordToken = function () {
-  //Generating Token
-  const resetToken = crypto.randomBytes(20).toString("hex");
-
-  //Hashing and Adding Reset Password Token To UserSchema
-  this.resetPasswordToken = crypto
+// Generating Reset Password OTP
+userSchema.methods.generateResetPasswordOTP = function () {
+  // Generate a 6-digit OTP
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  
+  // Store hashed OTP in the database for security
+  this.resetPasswordOTP = crypto
     .createHash("sha256")
-    .update(resetToken)
+    .update(otp)
     .digest("hex");
 
-  //Setting Reset Password Token Expiry Time
-  this.resetPasswordExpire = Date.now() + 15 * 60 * 1000;
+  // Set OTP expiry (15 minutes)
+  this.resetPasswordOTPExpire = Date.now() + 15 * 60 * 1000;
 
-  return resetToken;
+  return otp;
 };
 
 export const User = mongoose.model("User", userSchema);
