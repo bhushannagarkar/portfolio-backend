@@ -29,6 +29,26 @@ export const deleteTimeline = catchAsyncErrors(async (req, res, next) => {
   });
 });
 
+export const updateTimeline = catchAsyncErrors(async (req, res, next) => {
+  const { id } = req.params;
+  console.log("this is body",req.body,"this is id",id);
+  const { title, description, from, to } = req.body;
+  let timeline = await Timeline.findById(id);
+  if (!timeline) {
+    return next(new ErrorHandler("Timeline not found", 404));
+  }
+  timeline = await Timeline.findByIdAndUpdate(
+    id,
+    { title, description, timeline: { from, to } },
+    { new: true, runValidators: true }
+  );
+  res.status(200).json({
+    success: true,
+    message: "Timeline Updated!",
+    timeline,
+  });
+});
+
 export const getAllTimelines = catchAsyncErrors(async (req, res, next) => {
   const timelines = await Timeline.find();
   res.status(200).json({
